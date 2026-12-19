@@ -34,18 +34,31 @@ function drawThreads(count){threadLines.forEach(l=>scene.remove(l));threadLines=
 const stickMat=new THREE.MeshStandardMaterial({color:0x8a5a2b,roughness:.6});
 const chop1=new THREE.Mesh(new THREE.CylinderGeometry(.045,.025,4.6,12),stickMat);const chop2=chop1.clone();
 chop1.rotation.z=.75;chop2.rotation.z=.75;chop1.position.set(1.5,1.55,0);chop2.position.set(1.72,1.55,.22);scene.add(chop1,chop2);
-let n=0,done=false,last=null,liftUntil=0;
+const dadGroup=new THREE.Group();
+const skin=new THREE.MeshStandardMaterial({color:0xe8b48c,roughness:.7});
+const shirt=new THREE.MeshStandardMaterial({color:0x33506e,roughness:.8});
+const head=new THREE.Mesh(new THREE.SphereGeometry(.62,32,24),skin);head.position.y=1.65;dadGroup.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.64,32,16,0,Math.PI*2,0,Math.PI*.45),new THREE.MeshStandardMaterial({color:0x2b2118,roughness:.9}));hair.position.y=1.72;dadGroup.add(hair);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.72,.92,1.5,32),shirt);body.position.y=.45;dadGroup.add(body);
+const armL=new THREE.Mesh(new THREE.CylinderGeometry(.17,.15,1.35,16),shirt);armL.position.set(-.85,.65,.25);armL.rotation.z=.75;dadGroup.add(armL);
+const armR=armL.clone();armR.position.x=.85;armR.rotation.z=-.75;dadGroup.add(armR);
+const eyeMat=new THREE.MeshBasicMaterial({color:0x1a1208});
+[-.22,.22].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),eyeMat);eye.position.set(x,1.72,.58);dadGroup.add(eye);});
+const mouth=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,10,24,Math.PI),eyeMat);mouth.position.set(0,1.42,.59);mouth.rotation.z=Math.PI;dadGroup.add(mouth);
+dadGroup.position.set(0,-.2,-4.6);dadGroup.visible=false;scene.add(dadGroup);
+let n=0,done=false,last=null,liftUntil=0,dadUntil=0;
 const fill=document.getElementById('fill'),msg=document.getElementById('msg');
 function mix(){fill.style.width=Math.min(100,n*1.4)+'%';msg.textContent=n<15?'まだ豆。ぐるぐる。':n<35?'糸が出てきた。':n<55?'いい感じかも。':'混ぜすぎかも…';drawThreads(Math.min(34,Math.floor(n/1.6)));beans.forEach((b,i)=>{const a=i*.7+n*.22,r=.35+((i*37)%140)/100;b.position.x=Math.cos(a)*r;b.position.z=Math.sin(a)*r;b.position.y=.45+((i+n)%7)*.045;});if(navigator.vibrate)navigator.vibrate(8);}
 addEventListener('pointermove',e=>{if(done)return;if(e.pointerType==='mouse'&&!e.buttons)return;const a=Math.atan2(e.clientY-innerHeight/2,e.clientX-innerWidth/2);if(last!==null){let d=Math.abs(a-last);if(d>Math.PI)d=2*Math.PI-d;if(d>.28){n++;mix();}}last=a;});
 addEventListener('pointerdown',()=>last=null);
 document.getElementById('lift').onclick=()=>{if(done)return;liftUntil=performance.now()+900;msg.textContent='ねばーる！糸が伸びた。';drawThreads(42);};
-document.getElementById('stop').onclick=()=>{if(done)return;done=true;const ideal=42,diff=Math.abs(n-ideal),score=Math.max(0,100-diff*3);
+document.getElementById('stop').onclick=()=>{if(done)return;done=true;dadGroup.visible=true;dadUntil=performance.now()+2600;msg.textContent='お父さんに渡して、食べてもらっています…';const ideal=42,diff=Math.abs(n-ideal),score=Math.max(0,100-diff*3);
 let title=score>=95?'納豆の神':score>=80?'お父さん大満足':score>=60?'まあまあ':n<ideal?'混ぜ足りない':'混ぜすぎ';
 let dad=score>=95?'お父さん「これは店の味だ」':score>=80?'お父さん「うまい」':score>=60?'お父さん「普通」':n<ideal?'お父さん「まだ豆じゃん」':'お父さん「糸、切れてる」';
-msg.innerHTML=`ぴったり度 ${score}%<br>称号「${title}」<br>${dad}`;
+setTimeout(()=>{msg.innerHTML=`ぴったり度 ${score}%<br>称号「${title}」<br>${dad}`;},1500);
 document.getElementById('result').innerHTML='<button onclick="location.reload()">もう一回</button>';};
-function animate(t){requestAnimationFrame(animate);const lift=t<liftUntil?Math.sin((liftUntil-t)/900*Math.PI)*1.15:0;chop1.position.y=1.55+lift;chop2.position.y=1.55+lift;beans.forEach((b,i)=>{if(i<18)b.position.y+=((.55+lift)-b.position.y)*.08;});scene.rotation.y=Math.sin(t*.00035)*.12;renderer.render(scene,camera);}
+function animate(t){requestAnimationFrame(animate);const lift=t<liftUntil?Math.sin((liftUntil-t)/900*Math.PI)*1.15:0;chop1.position.y=1.55+lift;chop2.position.y=1.55+lift;beans.forEach((b,i)=>{if(i<18)b.position.y+=((.55+lift)-b.position.y)*.08;});scene.rotation.y=Math.sin(t*.00035)*.12;
+if(dadGroup.visible){const p=Math.min(1,(2600-Math.max(0,dadUntil-t))/900);dadGroup.position.z=-4.6+p*1.7;dadGroup.position.y=-.2+Math.sin(t*.006)*.05;mouth.scale.y=1+Math.max(0,Math.sin(t*.018))*1.8;}renderer.render(scene,camera);}
 animate(0);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script></body></html>
